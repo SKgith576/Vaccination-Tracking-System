@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaccination Tracking System</title>
+  <link rel="stylesheet" href="style.css">
+
+  
+<script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>💉 Vaccination Tracking System</h1>
+  </header>
+
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#register">Register</a>
+    <a href="#records">Records</a>
+    <a href="#profile">Profile</a>
+  </nav>
+
+  <div class="container">
+    <div class="card" id="register">
+      <h2>Register for Vaccination</h2>
+      <input type="text" id="name" placeholder="Full Name">
+      <input type="number" id="age" placeholder="Age">
+      <select id="vaccine">
+        <option value="">Select Vaccine</option>
+        <option value="Covaxin">Covaxin</option>
+        <option value="Covishield">Covishield</option>
+        <option value="Sputnik V">Sputnik V</option>
+      </select>
+      <select id="status">
+        <option value="Pending">Pending</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <button onclick="addRecord()">Submit</button>
+    </div>
+
+    <div class="card" id="records">
+      <h2>Vaccination Records</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Vaccine</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="records-body">
+          
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
