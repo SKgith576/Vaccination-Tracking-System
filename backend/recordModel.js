@@ -3,22 +3,28 @@ const mongoose = require("mongoose");
 const recordSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: true
+        required: true,
+        trim: true,
+        minlength: 2
     },
 
     age: {
         type: Number,
-        required: true
+        required: true,
+        min: 1,
+        max: 120
     },
 
     vaccine: {
         type: String,
-        required: true
+        required: true,
+        enum: ["Covaxin", "Covishield", "Sputnik V"]
     },
 
     status: {
         type: String,
-        required: true
+        required: true,
+        enum: ["Pending", "Completed"]
     }
 });
 

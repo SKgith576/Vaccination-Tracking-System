@@ -1,37 +1,73 @@
+const token = localStorage.getItem("token");
+const user = JSON.parse(localStorage.getItem("user"));
+
+if (!token || !user) {
+    window.location.href = "login.html";
+}
 let editingId = null;
+let allRecords = [];
 
 async function loadRecords() {
-    const response = await fetch("http://localhost:5000/records");
+    const response = await fetch("http://localhost:5000/records", {
+        headers: {
+            "Authorization": `Bearer ${token}`
+        }
+    });
+
+    if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        alert("Your session has expired. Please login again.");
+
+        window.location.href = "login.html";
+        return;
+    }
+
+    if (!response.ok) {
+        alert("Unable to load records.");
+        return;
+    }
+
     const data = await response.json();
 
+    allRecords = data;
+    updateDashboard();
+    displayRecords(allRecords);
+}
+
+
+function displayRecords(records) {
     const table = document.getElementById("records-body");
     table.innerHTML = "";
 
-   data.forEach((record, index) => {
-    const row = table.insertRow();
+    records.forEach((record, index) => {
+        const row = table.insertRow();
 
-    row.insertCell(0).innerHTML = index + 1;
-    row.insertCell(1).innerHTML = record.name;
-    row.insertCell(2).innerHTML = record.age;
-    row.insertCell(3).innerHTML = record.vaccine;
-    row.insertCell(4).innerHTML = record.status;
+        row.insertCell(0).innerHTML = index + 1;
+        row.insertCell(1).innerHTML = record.name;
+        row.insertCell(2).innerHTML = record.age;
+        row.insertCell(3).innerHTML = record.vaccine;
+        row.insertCell(4).innerHTML = record.status;
 
-const actionCell = row.insertCell(5);
+       if (user.role === "admin") {
+    const actionCell = row.insertCell(5);
 
-const editButton = document.createElement("button");
-editButton.innerText = "Edit";
+    const editButton = document.createElement("button");
+    editButton.innerText = "Edit";
 
-editButton.onclick = () => editRecord(record);
+    editButton.onclick = () => editRecord(record);
 
-actionCell.appendChild(editButton);
+    actionCell.appendChild(editButton);
 
-const deleteButton = document.createElement("button");
-deleteButton.innerText = "Delete";
+    const deleteButton = document.createElement("button");
+    deleteButton.innerText = "Delete";
 
-deleteButton.onclick = () => deleteRecord(record._id);
-actionCell.appendChild(deleteButton);
+    deleteButton.onclick = () => deleteRecord(record._id);
 
-});
+    actionCell.appendChild(deleteButton);
+}
+    });
 }
 
 
@@ -52,7 +88,8 @@ async function addRecord() {
         response = await fetch(`http://localhost:5000/records/${editingId}`, {
             method: "PUT",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify({
                 name,
@@ -65,7 +102,8 @@ async function addRecord() {
         response = await fetch("http://localhost:5000/records", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify({
                 name,
@@ -77,6 +115,11 @@ async function addRecord() {
     }
 
     const result = await response.json();
+
+    if (!response.ok) {
+        alert("Error: " + result.message);
+        return;
+    }
 
     alert(result.message);
 
@@ -90,9 +133,13 @@ async function addRecord() {
     loadRecords();
 }
 
+
 async function deleteRecord(id) {
     const response = await fetch(`http://localhost:5000/records/${id}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: {
+            "Authorization": `Bearer ${token}`
+        }
     });
 
     const result = await response.json();
@@ -101,6 +148,8 @@ async function deleteRecord(id) {
 
     loadRecords();
 }
+
+
 function editRecord(record) {
     editingId = record._id;
 
@@ -115,4 +164,66 @@ function editRecord(record) {
 }
 
 
-window.onload = loadRecords;
+function filterRecords() {
+    const search = document.getElementById("search").value.toLowerCase();
+    const vaccine = document.getElementById("vaccineFilter").value;
+    const status = document.getElementById("statusFilter").value;
+
+    const filteredRecords = allRecords.filter(record => {
+
+        const matchesName =
+            record.name.toLowerCase().includes(search);
+
+        const matchesVaccine =
+            vaccine === "" || record.vaccine === vaccine;
+
+        const matchesStatus =
+            status === "" || record.status === status;
+
+        return matchesName && matchesVaccine && matchesStatus;
+    });
+
+    displayRecords(filteredRecords);
+}
+function updateDashboard() {
+    const total = allRecords.length;
+
+    const completed = allRecords.filter(
+        record => record.status === "Completed"
+    ).length;
+
+    const pending = allRecords.filter(
+        record => record.status === "Pending"
+    ).length;
+
+    document.getElementById("totalRecords").innerText = total;
+    document.getElementById("completedRecords").innerText = completed;
+    document.getElementById("pendingRecords").innerText = pending;
+}
+
+const logoutButton = document.getElementById("logoutButton");
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", function () {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        window.location.href = "login.html";
+    });
+}
+
+window.onload = function () {
+
+    if (user.role !== "admin") {
+        document.getElementById("register").style.display = "none";
+        document.getElementById("action-header").style.display = "none";
+    }
+
+    document.getElementById("profileName").innerText = user.name;
+    document.getElementById("profileEmail").innerText = user.email;
+
+    document.getElementById("profileRole").innerText =
+        user.role === "admin" ? "Administrator" : "User";
+
+    loadRecords();
+};
