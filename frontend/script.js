@@ -1,3 +1,4 @@
+const API_URL = "https://vaccination-backend-ccqg.onrender.com";
 const token = localStorage.getItem("token");
 const user = JSON.parse(localStorage.getItem("user"));
 
@@ -8,7 +9,7 @@ let editingId = null;
 let allRecords = [];
 
 async function loadRecords() {
-    const response = await fetch("http://localhost:5000/records", {
+    const response = await fetch(`${API_URL}/records`, {
         headers: {
             "Authorization": `Bearer ${token}`
         }
@@ -85,7 +86,7 @@ async function addRecord() {
     let response;
 
     if (editingId) {
-        response = await fetch(`http://localhost:5000/records/${editingId}`, {
+        response = await fetch(`${API_URL}/records/${editingId}`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json",
@@ -99,7 +100,7 @@ async function addRecord() {
             })
         });
     } else {
-        response = await fetch("http://localhost:5000/records", {
+        response = await fetch(`${API_URL}/records`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -135,7 +136,7 @@ async function addRecord() {
 
 
 async function deleteRecord(id) {
-    const response = await fetch(`http://localhost:5000/records/${id}`, {
+    const response = await fetch(`${API_URL}/records/${id}`, {
         method: "DELETE",
         headers: {
             "Authorization": `Bearer ${token}`
