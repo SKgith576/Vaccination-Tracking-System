@@ -1,10 +1,23 @@
 const Record = require("../models/Record");
-
+const calculateNextDueDate = require("../utils/dateCalculator");
+const calculateNextDoseStatus = require("../utils/statusCalculator");
 
 // GET ALL RECORDS
 const getRecords = async (req, res) => {
     try {
         const records = await Record.find();
+
+        for (const record of records) {
+
+            const newStatus = calculateNextDoseStatus(
+                record.nextDueDate
+            );
+
+            if (record.nextDoseStatus !== newStatus) {
+                record.nextDoseStatus = newStatus;
+                await record.save();
+            }
+        }
 
         res.json(records);
 
@@ -19,14 +32,47 @@ const getRecords = async (req, res) => {
 // ADD RECORD
 const addRecord = async (req, res) => {
     try {
-        const { name, age, vaccine, status } = req.body;
+    const {
+    name,
+    age,
+    dateOfBirth,
+    vaccine,
+    dose,
+    vaccinationDate
+} = req.body;
 
-        const newRecord = new Record({
-            name,
-            age,
-            vaccine,
-            status
-        });
+const nextDueDate = calculateNextDueDate(vaccine, dose, dateOfBirth);
+const nextDoseStatus = calculateNextDoseStatus(nextDueDate);
+
+if (!name || !age || !dateOfBirth || !vaccine || !dose || !vaccinationDate) {
+    return res.status(400).json({
+        message: "All vaccination fields are required"
+    });
+}
+
+if (age < 0) {
+    return res.status(400).json({
+        message: "Age cannot be negative"
+    });
+}
+
+if (dose < 1) {
+    return res.status(400).json({
+        message: "Dose must be at least 1"
+    });
+}
+
+const newRecord = new Record({
+    name,
+    age,
+    dateOfBirth,
+    vaccine,
+    dose,
+    vaccinationDate,
+    nextDueDate,
+    status: "Completed",
+    nextDoseStatus
+});
 
         await newRecord.save();
 
@@ -69,18 +115,40 @@ const deleteRecord = async (req, res) => {
 // UPDATE RECORD
 const updateRecord = async (req, res) => {
     try {
-        const { name, age, vaccine, status } = req.body;
+const {
+    name,
+    age,
+    dateOfBirth,
+    vaccine,
+    dose,
+    vaccinationDate
+} = req.body;
 
-        const updatedRecord = await Record.findByIdAndUpdate(
-            req.params.id,
-            {
-                name,
-                age,
-                vaccine,
-                status
-            },
-            { new: true }
-        );
+const nextDueDate = calculateNextDueDate(
+    vaccine,
+    dose,
+    dateOfBirth
+);
+
+const nextDoseStatus = calculateNextDoseStatus(
+    nextDueDate
+);
+
+const updatedRecord = await Record.findByIdAndUpdate(
+    req.params.id,
+    {
+        name,
+        age,
+        dateOfBirth,
+        vaccine,
+        dose,
+        vaccinationDate,
+        nextDueDate,
+        status: "Completed",
+        nextDoseStatus
+    },
+    { new: true }
+);
 
         if (!updatedRecord) {
             return res.status(404).json({
