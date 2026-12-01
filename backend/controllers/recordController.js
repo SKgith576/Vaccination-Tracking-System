@@ -7,17 +7,37 @@ const getRecords = async (req, res) => {
     try {
         const records = await Record.find();
 
-        for (const record of records) {
+       
+for (const record of records) {
 
-            const newStatus = calculateNextDoseStatus(
-                record.nextDueDate
-            );
+    const calculatedDueDate = calculateNextDueDate(
+        record.vaccine,
+        record.dose,
+        record.dateOfBirth,
+        record.vaccinationDate
+    );
 
-            if (record.nextDoseStatus !== newStatus) {
-                record.nextDoseStatus = newStatus;
-                await record.save();
-            }
-        }
+    const existingTime = record.nextDueDate
+        ? new Date(record.nextDueDate).getTime()
+        : null;
+
+    const calculatedTime = calculatedDueDate
+        ? calculatedDueDate.getTime()
+        : null;
+
+    const newStatus = calculateNextDoseStatus(calculatedDueDate);
+
+    if (
+        existingTime !== calculatedTime ||
+        record.nextDoseStatus !== newStatus
+    ) {
+        record.nextDueDate = calculatedDueDate;
+        record.nextDoseStatus = newStatus;
+
+        await record.save();
+    }
+}
+
 
         res.json(records);
 
@@ -41,7 +61,7 @@ const addRecord = async (req, res) => {
     vaccinationDate
 } = req.body;
 
-const nextDueDate = calculateNextDueDate(vaccine, dose, dateOfBirth);
+const nextDueDate = calculateNextDueDate(vaccine, dose, dateOfBirth, vaccinationDate);
 const nextDoseStatus = calculateNextDoseStatus(nextDueDate);
 
 if (!name || !age || !dateOfBirth || !vaccine || !dose || !vaccinationDate) {
@@ -127,7 +147,8 @@ const {
 const nextDueDate = calculateNextDueDate(
     vaccine,
     dose,
-    dateOfBirth
+    dateOfBirth,
+    vaccinationDate
 );
 
 const nextDoseStatus = calculateNextDoseStatus(
